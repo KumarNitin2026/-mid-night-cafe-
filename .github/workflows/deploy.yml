@@ -19,14 +19,58 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-      - run: npm install
-      - run: npm run build
-      - uses: actions/upload-pages-artifact@v3
+          node-version: 22
+
+      - name: Extract project archive
+        run: |
+          mkdir -p app
+          unzip -q midnight-qr-app.zip -d app
+
+      - name: Install dependencies and build
+        shell: bash
+        run: |
+          set -euo pipefail
+          PACKAGE_JSON="$(find app -type f -name package.json -not -path '*/node_modules/*' -print -quit)"
+          if [ -n "$PACKAGE_JSON" ]; then
+            APP_DIR="$(dirname "$PACKAGE_JSON")"
+            echo "Building app in: $APP_DIR"
+            cd "$APP_DIR"
+            if [ -f package-lock.json ]; then
+              npm ci
+            else
+              npm install
+            fi
+            npm run build
+            if [ -d dist ]; then
+              OUTPUT_DIR="$APP_DIR/dist"
+            elif [ -d build ]; then
+              OUTPUT_DIR="$APP_DIR/build"
+            elif [ -d out ]; then
+              OUTPUT_DIR="$APP_DIR/out"
+            else
+              echo "Build completed but no dist/, build/, or out/ directory was found."
+              exit 1
+            fi
+          else
+            INDEX_HTML="$(find app -type f -name index.html -print -quit)"
+            if [ -z "$INDEX_HTML" ]; then
+              echo "No package.json or index.html found in midnight-qr-app.zip."
+              exit 1
+            fi
+            OUTPUT_DIR="$(dirname "$INDEX_HTML")"
+          fi
+          echo "OUTPUT_DIR=$GITHUB_WORKSPACE/$OUTPUT_DIR" >> "$GITHUB_ENV"
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
         with:
-          path: dist
+          path: ${{ env.OUTPUT_DIR }}
 
   deploy:
     needs: build
