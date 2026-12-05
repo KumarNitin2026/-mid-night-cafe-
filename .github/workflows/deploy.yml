@@ -31,6 +31,9 @@ jobs:
 
       - name: Install dependencies and build
         shell: bash
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         run: |
           set -euo pipefail
           PACKAGE_JSON="$(find app -type f -name package.json -not -path '*/node_modules/*' -print -quit)"
