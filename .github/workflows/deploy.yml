@@ -25,9 +25,20 @@ jobs:
           node-version: 22
 
       - name: Extract project archive
+        shell: bash
         run: |
+          set -euo pipefail
           mkdir -p app
-          unzip -q midnight-qr-app.zip -d app
+          ARCHIVE="midnight-qr-app.zip"
+          if [ ! -f "$ARCHIVE" ]; then
+            ARCHIVE="$(find . -maxdepth 1 -type f -iname 'midnight-qr-app*.zip' -print -quit)"
+          fi
+          if [ -z "$ARCHIVE" ] || [ ! -f "$ARCHIVE" ]; then
+            echo "Could not find midnight-qr-app.zip (or a midnight-qr-app*.zip archive) in the repository root."
+            exit 1
+          fi
+          echo "Extracting: $ARCHIVE"
+          unzip -q "$ARCHIVE" -d app
 
       - name: Install dependencies and build
         shell: bash
